@@ -270,7 +270,9 @@ async function pc(f,p,W,H){const key=f+':'+p+':'+Math.round(W)+'x'+Math.round(H)
     const sc=Math.min(W/v.width,H/v.height)*dprN();const vp=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;return c})();
   cache.set(key,pr);pr.catch(()=>cache.delete(key));if(cache.size>14)cache.delete(cache.keys().next().value);return pr}
-async function render(d){
+let rq=Promise.resolve();
+function render(d=0){const r=rq.then(()=>renderNow(d)).catch(e=>console.error(e));rq=r;return r}
+async function renderNow(d){
   const has=files.length>0;$('#empty').hidden=has;
   if(!has){front.hidden=back.hidden=true;$('#where').textContent='Inga filer';return}
   if(pos.f>=files.length)pos={f:0,p:0,h:0};
@@ -288,7 +290,7 @@ async function render(d){
   out.className='pg';void out.offsetWidth;
   if(d&&S.trans==='fade')out.classList.add('fade');if(d&&S.trans==='slide')out.classList.add(d>0?'slideR':'slideL');
   out.style.zIndex=2;front.style.zIndex=1;out.hidden=false;const old=front;front=out;back=old;
-  setTimeout(()=>{if(back===old)old.hidden=true},300);
+  setTimeout(()=>{if(old!==front)old.hidden=true},300);
   if(d&&m==='half'){const top=(d>0)===(h===1),hl=$('#hl'),bw=out.width/r,bh=out.height/r;
     Object.assign(hl.style,{width:bw+'px',height:bh/2+'px',left:(W-bw)/2+'px',top:((H-bh)/2+(top?0:bh/2))+'px'});hl.classList.remove('on');void hl.offsetWidth;hl.classList.add('on')}
   $('#where').textContent=label();renderList();
