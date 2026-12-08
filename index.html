@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bladvändaren</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lugnt och tydligt, ett verktyg för scenen; inget som stör läsningen.
+   IDEA: en notställning i trä och en stor fotpedal.
+   PICTURE: notbladet är bilden på plattan; på telefonen är den stora knappen bilden.
+   COLOUR and TYPE: grafitgrund, vitt notblad, korallröd knapp; Atkinson Hyperlegible.
+   LAYOUT: allt i helskärm; verktygsrad som döljs; inställningar i ett ark nedifrån. */
+:root{color-scheme:light dark;--bg:light-dark(#ece8e1,#16181b);--ink:light-dark(#1b1c1f,#f1efea);--soft:light-dark(#5d5f66,#a7a9ae);--card:light-dark(#fffdf9,#22252a);--line:light-dark(#d6d0c6,#353941);--acc:#e2492f;--acc2:light-dark(#b8341e,#ff7a5c);--ok:#3f9e6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#pick{position:fixed;inset:0;overflow:auto;padding:clamp(24px,5vw,64px) max(5vw,16px);display:grid;align-content:center;gap:28px;max-width:980px;margin:auto}
+#pick h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;text-wrap:balance}
+#pick p{margin:0;color:var(--soft);max-width:60ch}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.role{display:grid;gap:14px;text-align:left;padding:22px;border-radius:18px;border:1px solid var(--line);background:var(--card)}
+.role b{font-size:24px}.role span{color:var(--soft)}
+.role svg{width:100%;height:120px}
+</style>
+<section id="pick" hidden>
+  <h1>Bladvändaren</h1>
+  <p>Öppna den här sidan på båda enheterna. Välj vad den här enheten ska göra; valet sparas tills du byter i inställningarna.</p>
+  <div class="roles">
+    <button class="role" data-role="tablet">
+      <svg viewBox="0 0 240 120" aria-hidden="true"><rect x="62" y="6" width="116" height="108" rx="10" fill="#2b2e33"/><rect x="70" y="14" width="100" height="92" rx="3" fill="#fff"/><g stroke="#1b1c1f" stroke-width="1.2" opacity=".75"><path d="M78 30h84M78 34h84M78 38h84M78 42h84M78 46h84"/><path d="M78 62h84M78 66h84M78 70h84M78 74h84M78 78h84"/></g><g fill="#1b1c1f"><circle cx="92" cy="40" r="3"/><circle cx="110" cy="36" r="3"/><circle cx="130" cy="44" r="3"/><circle cx="100" cy="72" r="3"/><circle cx="124" cy="68" r="3"/><circle cx="146" cy="76" r="3"/></g></svg>
+      <b>Plattan</b><span>Visar PDF:erna. Bläddra med fingret, pedal eller telefonen.</span>
+    </button>
+    <button class="role" data-role="phone">
+      <svg viewBox="0 0 240 120" aria-hidden="true"><rect x="88" y="4" width="64" height="112" rx="12" fill="#2b2e33"/><rect x="94" y="14" width="52" height="94" rx="6" fill="#e2492f"/><circle cx="120" cy="61" r="18" fill="none" stroke="#fff" stroke-width="4"/><path d="M114 52l11 9-11 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <b>Telefonen</b><span>Hela skärmen blir en knapp: ett tryck framåt, tre snabba tryck bakåt.</span>
+    </button>
+  </div>
+</section>
+
+<style>
+#tab{position:fixed;inset:0;background:light-dark(#3a3c40,#0e0f11)}
+#stage{position:absolute;inset:0;touch-action:none;overflow:hidden}
+.pg{position:absolute;inset:0;margin:auto;background:#fff;box-shadow:0 6px 30px rgba(0,0,0,.35)}
+.fade{animation:fd .2s ease-out}@keyframes fd{from{opacity:0}}
+.slideR{animation:sr .25s ease-out}@keyframes sr{from{transform:translateX(5%);opacity:0}}
+.slideL{animation:sl .25s ease-out}@keyframes sl{from{transform:translateX(-5%);opacity:0}}
+#hl{position:absolute;pointer-events:none;background:var(--acc);opacity:0;z-index:3}
+#hl.on{animation:hl .6s ease-out}@keyframes hl{0%{opacity:.16}100%{opacity:0}}
+#lockbar{position:absolute;top:0;left:0;height:5px;background:var(--acc);z-index:6;width:0}
+#bar{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(2vw,10px);background:color-mix(in srgb,var(--card) 94%,transparent);border-bottom:1px solid var(--line);transition:transform .25s}
+#bar.hide{transform:translateY(-110%)}
+#where{flex:1 1 200px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--soft);white-space:nowrap}
+.dot i{width:10px;height:10px;border-radius:50%;background:#999}.dot.on i{background:var(--ok)}
+#empty{position:absolute;inset:0;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;color:#f1efea}
+#empty h2{font-size:32px;line-height:1.1;margin:0}
+#empty p{margin:0;max-width:44ch;opacity:.8}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:20;background:#1b1c1f;color:#fff;padding:10px 18px;border-radius:999px;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:.94}
+</style>
+<section id="tab" hidden>
+  <div id="stage"><canvas class="pg" id="cA" hidden></canvas><canvas class="pg" id="cB" hidden></canvas><div id="hl"></div>
+    <div id="empty"><h2>Lägg till dina PDF:er</h2><p>Du kan markera flera filer på en gång. De sparas här, så listan finns kvar nästa gång.</p><div><label class="btn pri" style="display:inline-flex;align-items:center">Välj PDF:er<input type="file" accept="application/pdf,.pdf" multiple class="addf" hidden></label></div></div>
+  </div>
+  <div id="lockbar"></div>
+  <div id="bar">
+    <span id="where">Inga filer</span>
+    <span class="dot" id="phoneDot"><i></i><span>Telefon</span></span><span class="dot" id="codeTag">Kod: <b id="codeTxt">…</b></span>
+    <button class="btn" id="bFiles">Filer</button>
+    <button class="btn" id="bFull">Helskärm</button>
+    <button class="btn" id="bSet">Inställningar</button>
+  </div>
+</section>
+
+<style>
+#ph{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr;background:var(--bg)}
+#phTop{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:56px}
+#phWhere{flex:1;font-size:15px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#big{margin:0 10px 10px;border:0;border-radius:26px;background:var(--acc);color:#fff;display:grid;place-content:center;justify-items:center;gap:14px;touch-action:none;user-select:none;-webkit-user-select:none;transition:background .25s}
+#big.locked{background:light-dark(#8d8f94,#3c3f45)}
+#big.flash{animation:fl .35s}@keyframes fl{0%{filter:brightness(1.5)}}
+#big.back{animation:bk .5s}@keyframes bk{0%,40%{background:#2f6fd6}}
+#big.nudge{animation:nd .3s}@keyframes nd{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#ring{width:min(56vw,260px);height:min(56vw,260px)}
+#bigTxt{font-size:clamp(34px,10vw,52px);font-weight:700;line-height:1}
+#bigHint{font-size:16px;opacity:.85}
+#knockMeter{height:6px;width:min(60vw,240px);border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+#knockMeter b{display:block;height:100%;width:0;background:#fff}
+</style>
+<section id="ph" hidden>
+  <div id="phTop"><span class="dot" id="tabDot"><i></i><span>Platta</span></span><span id="phWhere">Väntar på plattan …</span><button class="btn" id="bSet2" aria-label="Inställningar">Inställningar</button></div>
+  <button id="big" aria-label="Nästa sida. Tre snabba tryck går tillbaka.">
+    <svg id="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="6"/><circle id="ringArc" cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0" transform="rotate(-90 50 50)"/><path id="arrow" d="M42 34l18 16-18 16" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span id="bigTxt">Nästa</span>
+    <span id="bigHint">Tre snabba tryck: tillbaka</span>
+    <span id="knockMeter" hidden><b></b></span>
+  </button>
+</section>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:grid;align-items:end;justify-items:center}
+.panel{width:min(640px,100%);max-height:88vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:20px max(4vw,18px) 28px;display:grid;gap:18px}
+.panel h2{margin:0;font-size:26px;line-height:1.1}
+.row{display:grid;gap:6px}
+.row label{font-weight:700}
+.row small{color:var(--soft);font-size:14px}
+.row select{min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
+.rng{display:flex;gap:12px;align-items:center}.rng input{flex:1;accent-color:var(--acc)}.rng output{min-width:4.5em;text-align:right;font-weight:700;white-space:nowrap}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:24px;height:24px;accent-color:var(--acc)}
+.foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+#flist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#flist li{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:12px}
+#flist li.cur{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+#flist .nm{flex:1;text-align:left;border:0;background:none;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flist .ic{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.note{font-size:14px;color:var(--soft);margin:0}
+#km{position:relative;height:32px;border-radius:8px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+#kmFill{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--acc)}
+#kmPeak{position:absolute;top:0;bottom:0;width:3px;left:0;background:var(--ink);opacity:.6}
+#kmThr{position:absolute;top:0;bottom:0;width:0;left:50%;border-left:3px dashed var(--ink)}
+.kmInfo{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:15px}
+#kmLamp{padding:6px 14px;border-radius:999px;background:var(--line);font-weight:700;transition:background .1s}
+#kmLamp.hit{background:var(--ok);color:#fff}
+#kmWhy{font-weight:700;color:var(--ink)}
+</style>
+<div class="sheet" id="setSheet" hidden><div class="panel" role="dialog" aria-label="Inställningar">
+  <h2>Inställningar</h2>
+  <div class="tOnly row"><label for="sView">Visning</label><select id="sView"><option value="auto">Automatiskt (liggande: uppslag, stående: en sida)</option><option value="single">En sida i taget</option><option value="double">Två sidor bredvid varandra</option><option value="half">Halvsidor (stående)</option></select><small>Halvsidor: övre halvan byts först mot nästa sidas början medan du läser klart nedre halvan.</small></div>
+  <div class="tOnly row"><label for="sTrans">Övergång</label><select id="sTrans"><option value="none">Ingen</option><option value="fade">Kort toning</option><option value="slide">Glidning</option></select></div>
+  <div class="tOnly row"><label for="sCd">Spärrtid efter bläddring</label><div class="rng"><input type="range" id="sCd" min="0" max="30" step="1"><output id="oCd"></output></div><small>Gäller telefonen och pedalen. Trippeltryck backar alltid och nollar spärren. Fingrarna på plattan spärras aldrig.</small></div>
+  <div class="pOnly row"><label for="sWin">Tid för trippeltryck</label><div class="rng"><input type="range" id="sWin" min="300" max="1000" step="50"><output id="oWin"></output></div><small>Så länge väntar knappen efter ett tryck för att se om fler kommer. Kortare tid ger snabbare bläddring.</small></div>
+  <div class="pOnly row"><label class="chk"><input type="checkbox" id="sKnock"> Knackläge</label><small>Lägg telefonen på golvet och knacka på eller bredvid den med foten. Tre knackar backar.</small><small id="kStat"></small></div>
+  <div class="pOnly row" id="sensRow"><label for="sSens">Känslighet för knackar</label><div class="rng"><input type="range" id="sSens" min="1" max="10" step="1"><output id="oSens"></output></div><small>Knacka och titta på mätaren nedan: den streckade linjen är gränsen, och allt som når förbi den räknas som ett knack. Högre känslighet flyttar linjen åt vänster.</small></div>
+  <div class="pOnly row" id="meterRow"><label>Knackmätare</label>
+    <div id="km" aria-hidden="true"><div id="kmFill"></div><div id="kmPeak"></div><div id="kmThr"></div></div>
+    <div class="kmInfo"><span id="kmLamp">Knack</span><span id="kmCount">0 knackar</span><button class="btn" id="kmReset">Nollställ</button></div>
+    <small id="kmWhy">Startar sensorn …</small>
+    <small>Medan inställningarna är öppna bläddrar knackar inte, de visas bara här.</small></div>
+  <p class="note" id="wakeNote"></p>
+  <div class="tOnly row"><label>Kod för telefonen</label><div class="kmInfo"><b id="codeBig" style="font-size:28px;letter-spacing:.08em">…</b><button class="btn" id="bNewCode">Ny kod</button></div><small id="netTab"></small></div>
+  <div class="pOnly row"><label for="pCode">Plattans kod</label><div class="kmInfo"><input id="pCode" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" style="min-height:44px;font-size:22px;letter-spacing:.1em;width:8em;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px"><button class="btn pri" id="bConn">Anslut</button></div><small>Koden står i plattans verktygsrad och under plattans inställningar.</small></div>
+  <div class="foot"><button class="btn" id="bRole">Byt roll</button><button class="btn pri" id="bClose">Klar</button></div>
+</div></div>
+
+<div class="sheet" id="fileSheet" hidden><div class="panel" role="dialog" aria-label="Filer">
+  <h2>Filer</h2>
+  <ul id="flist"></ul>
+  <p class="note" id="saveNote"></p>
+  <div class="foot"><label class="btn pri" style="display:inline-flex;align-items:center">Lägg till PDF:er<input type="file" accept="application/pdf,.pdf" multiple class="addf" hidden></label><button class="btn" id="bFClose">Klar</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const LS={get(k,d){try{const v=localStorage.getItem('bv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bv.'+k,JSON.stringify(v))}catch(e){}}};
+const S=Object.assign({view:'auto',trans:'fade',cd:10,win:600,knock:false,sens:5},LS.get('set',{}));
+const saveS=()=>LS.set('set',S);
+let role=LS.get('role',null);
+let room=null,idbOk=false;
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+let toastT;const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)};
+
+if(window.pdfjsLib){try{if(!globalThis.pdfjsWorker&&window['pdfjs-dist/build/pdf.worker'])globalThis.pdfjsWorker=window['pdfjs-dist/build/pdf.worker'];pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'}catch(e){}}
+
+/* ---------- roller ---------- */
+function showRole(){
+  ensureNet();
+  $('#pick').hidden=!!role;$('#tab').hidden=role!=='tablet';$('#ph').hidden=role!=='phone';
+  $$('.tOnly').forEach(e=>e.hidden=role!=='tablet');$$('.pOnly').forEach(e=>e.hidden=role!=='phone');
+  if(role==='tablet'){render(0);publish();bumpBar()}
+  if(role==='phone'){room&&room.presence({role:'phone'}).catch(()=>{});}
+  motionUpdate()
+}
+$$('.role').forEach(b=>b.addEventListener('click',()=>{role=b.dataset.role;LS.set('role',role);wake();showRole()}));
+$('#bRole').addEventListener('click',()=>{closeSheets();role=null;LS.set('role',null);motionUpdate();room&&room.presence({role:null}).catch(()=>{});showRole()});
+
+/* ---------- skärmen vaken ---------- */
+let wl=null;
+async function wake(){try{if(!navigator.wakeLock)throw 0;wl=await navigator.wakeLock.request('screen');$('#wakeNote').textContent='Skärmen hålls vaken medan sidan är öppen.'}catch(e){$('#wakeNote').textContent='Skärmen kunde inte hållas vaken här. Ställ in en längre skärmtidsgräns i enhetens inställningar.'}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&role)wake()});
+document.addEventListener('pointerdown',()=>{if(!wl&&role)wake()},{once:true});
+
+/* ---------- plattan: filer ---------- */
+let files=[];let pos=Object.assign({f:0,p:0,h:0},LS.get('pos',{}));
+let lockUntil=0,nStep=0,lastDir=1,blk=0;
+async function getDoc(i){const it=files[i];if(it.doc)return it.doc;
+  if(!it.load)it.load=(async()=>{let buf=it.buf;if(!buf){const r=await fetch('/_blob/'+encodeURIComponent(it.id));if(!r.ok)throw new Error('hämtning');buf=await r.arrayBuffer();it.buf=buf}
+    it.doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;it.n=it.doc.numPages;return it.doc})();
+  return it.load}
+async function count(i){await getDoc(i);return files[i].n}
+const IDB={db:null,
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('bladvandaren',1);r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'id'});r.onsuccess=()=>res(this.db=r.result);r.onerror=()=>rej(r.error)})},
+  req(mode,fn){return new Promise((res,rej)=>{const q=fn(this.db.transaction('files',mode).objectStore('files'));q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+  put(r){return this.req('readwrite',st=>st.put(r))},del(id){return this.req('readwrite',st=>st.delete(id))},all(){return this.req('readonly',st=>st.getAll())}};
+function savePlaylist(){LS.set('order',files.filter(x=>x.id).map(x=>x.id))}
+function noteSave(){$('#saveNote').textContent=idbOk?'Filerna sparas på plattan, i den här webbläsaren, och finns kvar nästa gång. Inget laddas upp någonstans.':'Filerna kan inte sparas i den här webbläsaren, så de behöver väljas på nytt nästa gång.'}
+async function loadPlaylist(){
+  try{await IDB.open();idbOk=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+    const recs=await IDB.all(),order=LS.get('order',[]),rank=id=>{const i=order.indexOf(id);return i<0?1e9:i};
+    recs.sort((x,y)=>rank(x.id)-rank(y.id));const have=new Set(files.map(x=>x.id));
+    files=recs.filter(r=>!have.has(r.id)).map(r=>({id:r.id,name:String(r.name||'PDF'),buf:r.buf})).concat(files);
+    if(pos.f>=files.length)pos={f:0,p:0,h:0};
+  }catch(e){idbOk=false}
+  noteSave();renderList();if(role==='tablet'){render(0);publish()}
+}
+$$('.addf').forEach(inp=>inp.addEventListener('change',async e=>{
+  const list=[...e.target.files].filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name));e.target.value='';
+  if(!list.length)return;const wasEmpty=!files.length;
+  for(const fl of list){const item={name:fl.name.replace(/\.pdf$/i,''),buf:await fl.arrayBuffer()};files.push(item);renderList();
+    if(wasEmpty&&files.length===1){pos={f:0,p:0,h:0};render(0)}
+    if(idbOk){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);try{await IDB.put({id,name:item.name,buf:item.buf});item.id=id}catch(err){toast('Kunde inte spara '+item.name+' (fullt minne?)')}}}
+  savePlaylist();render(0);publish();toast(list.length+(list.length>1?' filer tillagda':' fil tillagd'));
+}));
+function renderList(){
+  const ul=$('#flist');ul.textContent='';
+  files.forEach((it,i)=>{const li=document.createElement('li');if(i===pos.f)li.className='cur';
+    const nm=document.createElement('button');nm.className='nm';nm.textContent=(i+1)+'. '+it.name;nm.onclick=()=>{pos={f:i,p:0,h:0};LS.set('pos',pos);closeSheets();render(0);publish()};
+    const mk=(t,l,fn,dis)=>{const b=document.createElement('button');b.className='ic';b.textContent=t;b.setAttribute('aria-label',l);b.disabled=dis;b.onclick=fn;return b};
+    li.append(nm,mk('↑','Flytta upp',()=>move(i,-1),i===0),mk('↓','Flytta ner',()=>move(i,1),i===files.length-1),mk('✕','Ta bort',()=>removeF(i)));ul.append(li)});
+  if(!files.length){const li=document.createElement('li');li.textContent='Inga filer än.';ul.append(li)}
+  noteSave();
+}
+function move(i,d){const j=i+d;[files[i],files[j]]=[files[j],files[i]];if(pos.f===i)pos.f=j;else if(pos.f===j)pos.f=i;LS.set('pos',pos);renderList();savePlaylist();publish()}
+function removeF(i){const it=files.splice(i,1)[0];if(it.id&&idbOk)IDB.del(it.id).catch(()=>{});
+  if(pos.f>i)pos.f--;else if(pos.f===i)pos={f:Math.min(i,Math.max(0,files.length-1)),p:0,h:0};LS.set('pos',pos);renderList();savePlaylist();render(0);publish()}
+
+/* ---------- plattan: bläddring ---------- */
+const mode=()=>S.view!=='auto'?S.view:(innerWidth>innerHeight?'double':'single');
+async function step(d){
+  if(!files.length)return false;const m=mode();let {f,p,h}=pos;const n=await count(f);
+  if(d>0){
+    if(m==='half'){if(h===0&&p<n-1)h=1;else if(h===1){p++;h=0}else if(f<files.length-1){f++;p=0;h=0}else return false}
+    else{const s=m==='double'?2:1;if(p+s<=n-1)p+=s;else if(f<files.length-1){f++;p=0}else return false;h=0}
+  }else{
+    if(m==='half'){if(h===1)h=0;else if(p>0){p--;h=1}else if(f>0){f--;p=(await count(f))-1;h=0}else return false}
+    else{const s=m==='double'?2:1;if(p-s>=0)p-=s;else if(p>0)p=0;else if(f>0){f--;const k=await count(f);p=m==='double'?(k-1)-((k-1)%2):k-1}else return false;h=0}
+  }
+  pos={f,p,h};LS.set('pos',pos);nStep++;lastDir=d;await render(d);return true}
+let q=Promise.resolve();
+const go=d=>(q=q.then(()=>step(d)).then(ok=>{if(!ok)toast(d>0?'Sista sidan':'Första sidan');publish();return ok}).catch(e=>{console.error(e);toast('Kunde inte visa sidan')}));
+function remote(c){if(role!=='tablet')return;const now=Date.now();
+  if(c==='back'){lockUntil=0;go(-1);return}
+  if(c==='next'){if(now<lockUntil){blk++;publish();toast('Spärrad – '+Math.ceil((lockUntil-now)/1000)+' s kvar');return}
+    lockUntil=S.cd>0?now+S.cd*1000:0;go(1)}}
+
+/* ---------- plattan: rita ---------- */
+const stage=$('#stage');let front=$('#cA'),back=$('#cB');const cache=new Map();
+const dprN=()=>Math.min(2,window.devicePixelRatio||1);
+async function pc(f,p,W,H){const key=f+':'+p+':'+Math.round(W)+'x'+Math.round(H);if(cache.has(key))return cache.get(key);
+  const pr=(async()=>{const doc=await getDoc(f);const pg=await doc.getPage(p+1);const v=pg.getViewport({scale:1});
+    const sc=Math.min(W/v.width,H/v.height)*dprN();const vp=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;return c})();
+  cache.set(key,pr);pr.catch(()=>cache.delete(key));if(cache.size>14)cache.delete(cache.keys().next().value);return pr}
+async function render(d){
+  const has=files.length>0;$('#empty').hidden=has;
+  if(!has){front.hidden=back.hidden=true;$('#where').textContent='Inga filer';return}
+  if(pos.f>=files.length)pos={f:0,p:0,h:0};
+  const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;const m=mode();const {f,p}=pos;const n=await count(f);
+  if(pos.p>n-1)pos.p=n-1;if(m!=='half'||pos.p>=n-1)pos.h=0;const h=pos.h;
+  const out=back,x=out.getContext('2d'),r=dprN();
+  if(m==='double'){const a=await pc(f,p,W/2,H),b=p+1<n?await pc(f,p+1,W/2,H):null;
+    out.width=a.width*2;out.height=Math.max(a.height,b?b.height:0);x.fillStyle='#fff';x.fillRect(0,0,out.width,out.height);
+    x.drawImage(a,0,(out.height-a.height)/2);if(b)x.drawImage(b,a.width,(out.height-b.height)/2);x.fillStyle='rgba(0,0,0,.12)';x.fillRect(a.width-1,0,2,out.height)}
+  else{const a=await pc(f,p,W,H);out.width=a.width;out.height=a.height;x.drawImage(a,0,0);
+    if(m==='half'&&h===1){const b=await pc(f,p+1,W,H),half=Math.round(out.height/2),s=out.width/b.width;
+      x.fillStyle='#fff';x.fillRect(0,0,out.width,half);x.drawImage(b,0,0,b.width,Math.min(b.height,half/s),0,0,out.width,Math.min(half,b.height*s));
+      x.fillStyle='#e2492f';x.fillRect(0,half-2*r,out.width,4*r)}}
+  out.style.width=out.width/r+'px';out.style.height=out.height/r+'px';
+  out.className='pg';void out.offsetWidth;
+  if(d&&S.trans==='fade')out.classList.add('fade');if(d&&S.trans==='slide')out.classList.add(d>0?'slideR':'slideL');
+  out.style.zIndex=2;front.style.zIndex=1;out.hidden=false;const old=front;front=out;back=old;
+  setTimeout(()=>{if(back===old)old.hidden=true},300);
+  if(d&&m==='half'){const top=(d>0)===(h===1),hl=$('#hl'),bw=out.width/r,bh=out.height/r;
+    Object.assign(hl.style,{width:bw+'px',height:bh/2+'px',left:(W-bw)/2+'px',top:((H-bh)/2+(top?0:bh/2))+'px'});hl.classList.remove('on');void hl.offsetWidth;hl.classList.add('on')}
+  $('#where').textContent=label();renderList();
+  const nx=m==='double'?p+2:p+1;if(nx<n)pc(f,nx,m==='double'?W/2:W,H).catch(()=>{});
+  publish();
+}
+function label(){if(!files.length)return'Inga filer';const it=files[pos.f],n=it.n||'?',m=mode();
+  let pg='sida '+(pos.p+1);if(m==='double'&&pos.p+1<it.n)pg='sida '+(pos.p+1)+'–'+(pos.p+2);if(m==='half'&&pos.h)pg='sida '+(pos.p+1)+'½';
+  return it.name+' · '+pg+' av '+n+(files.length>1?' · fil '+(pos.f+1)+'/'+files.length:'')}
+let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(role==='tablet'){render(0);publish()}},200)});
+
+/* plattan: fingrar och pedal (fingrar spärras aldrig) */
+let sx=0,sy=0,st=0;
+stage.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;st=Date.now()});
+stage.addEventListener('pointerup',e=>{if(!files.length)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){go(dx<0?1:-1);return}
+  if(Math.abs(dx)<12&&Math.abs(dy)<12&&Date.now()-st<500){const fx=e.clientX/stage.clientWidth;if(fx>.62)go(1);else if(fx<.38)go(-1);else bumpBar(true)}});
+addEventListener('keydown',e=>{if(role!=='tablet'||!$('#setSheet').hidden||!$('#fileSheet').hidden)return;
+  if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();remote('next')}
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();remote('back')}});
+let barT;function bumpBar(toggle){const b=$('#bar');if(toggle&&!b.classList.contains('hide')){b.classList.add('hide');return}b.classList.remove('hide');clearTimeout(barT);barT=setTimeout(()=>{if(files.length)b.classList.add('hide')},4000)}
+$('#bFull').addEventListener('click',()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch&&p.catch(()=>toast('Helskärm stöds inte här'))}catch(e){toast('Helskärm stöds inte här')}});
+setInterval(()=>{if(role!=='tablet')return;const left=lockUntil-Date.now();$('#lockbar').style.width=left>0?(left/(S.cd*1000)*100)+'%':'0'},150);
+
+/* ---------- rummet ---------- */
+function publish(){if(!room||role!=='tablet')return;room.presence({role:'tablet',label:label(),n:nStep,dir:lastDir,lockLeft:Math.max(0,lockUntil-Date.now()),lockSec:S.cd,blk}).catch(()=>{})}
+let tabPeer=null,lastN=null,lockEnd=0;
+function peers(list){
+  const ph=list.some(p=>!p.sameTab&&p.presence&&p.presence.role==='phone');$('#phoneDot').classList.toggle('on',ph);
+  const t=list.find(p=>!p.sameTab&&p.presence&&p.presence.role==='tablet');tabPeer=t||null;$('#tabDot').classList.toggle('on',!!t);
+  if(role!=='phone')return;
+  if(!t){$('#phWhere').textContent=netMsg||'Väntar på plattan …';return}
+  const pr=t.presence;$('#phWhere').textContent=typeof pr.label==='string'?pr.label:'';
+  const ll=Number(pr.lockLeft)||0;lockEnd=ll>0?t.updatedAt+ll:0;
+  if(lastN!==null&&pr.n!==lastN){vib(pr.dir>0?40:[30,70,30]);const b=$('#big');b.classList.remove('flash','back');void b.offsetWidth;b.classList.add(pr.dir>0?'flash':'back')}
+  lastN=pr.n;
+}
+function initRoom(){
+  room.onConnection(c=>{if(c)showRole()},()=>{});
+  room.onPeers(ch=>peers(ch.peers),()=>{});
+  room.on('cmd',m=>{const c=m&&m.data&&m.data.c;if(c==='next'||c==='back')remote(c)},()=>{});
+}
+
+/* ---------- telefonen: knappen ---------- */
+let taps=0,tapT=null,supp=0;
+function tap(){const now=Date.now();if(now<supp)return;taps++;
+  if(taps>=3){clearTimeout(tapT);taps=0;supp=now+S.win;send('back');return}
+  clearTimeout(tapT);tapT=setTimeout(()=>{taps=0;if(Date.now()<lockEnd){vib(15);const b=$('#big');b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');return}send('next')},S.win)}
+function send(c){
+  if(!room){toast('Ingen anslutning till plattan här');return}
+  if(!tabPeer){toast('Ingen platta ansluten');return}
+  if(c==='next'){const ls=Number(tabPeer.presence.lockSec)||0;lockEnd=ls>0?Date.now()+ls*1000:0}else lockEnd=0;
+  room.emit('cmd',{c}).catch(()=>toast('Kunde inte skicka – försök igen'))}
+$('#big').addEventListener('pointerdown',e=>{e.preventDefault();if(e.isPrimary)tap()});
+$('#big').addEventListener('contextmenu',e=>e.preventDefault());
+setInterval(()=>{if(role!=='phone')return;const left=lockEnd-Date.now(),ls=tabPeer?Number(tabPeer.presence.lockSec)||0:0;
+  const on=left>0&&ls>0;$('#big').classList.toggle('locked',on);$('#ringArc').style.strokeDashoffset=on?276.5*(1-left/(ls*1000)):0;
+  $('#bigTxt').textContent=on?'Vänta '+Math.ceil(left/1000)+' s':'Nästa';$('#arrow').style.opacity=on?.35:1},120);
+
+/* ---------- telefonen: knackläge och mätare ---------- */
+let mOn=false,kSeen=false,kLast=0,lp={x:0,y:0,z:0},kT,kT2,sensor=null,evN=0,evRate=0,cur=0,peak=0,hits=0,why='';
+const setOpen=()=>!$('#setSheet').hidden,thrNow=()=>13.5-S.sens*1.2,KMAX=15;
+function feed(x,y,z,grav){kSeen=true;evN++;
+  if(grav){lp.x=lp.x*.85+x*.15;lp.y=lp.y*.85+y*.15;lp.z=lp.z*.85+z*.15;x-=lp.x;y-=lp.y;z-=lp.z}
+  const mg=Math.hypot(x,y,z);if(!isFinite(mg))return;if(mg>cur)cur=mg;if(mg>peak)peak=mg;
+  $('#knockMeter b').style.width=Math.min(100,mg/thrNow()*70)+'%';
+  if(mg>thrNow()&&Date.now()-kLast>160){kLast=Date.now();
+    if(setOpen()){hits++;$('#kmCount').textContent=hits+(hits===1?' knack':' knackar');const l=$('#kmLamp');l.classList.add('hit');vib(20);setTimeout(()=>l.classList.remove('hit'),250)}
+    else if(S.knock)tap()}}
+function onMotion(e){const a=e.acceleration;if(a&&a.x!=null)feed(a.x,a.y,a.z,false);else{const g=e.accelerationIncludingGravity;if(g&&g.x!=null)feed(g.x,g.y,g.z,true)}}
+function policyWhy(){
+  if(!('DeviceMotionEvent' in window)&&!('Accelerometer' in window))return'Webbläsaren har ingen rörelsesensor.';
+  try{const pp=document.permissionsPolicy||document.featurePolicy;if(pp&&pp.allowsFeature&&!pp.allowsFeature('accelerometer'))return'Blockerad: ramen som sidan visas i tillåter inte rörelsesensorn (accelerometer). Det går inte att ändra inifrån sidan.'}catch(e){}
+  if(!window.isSecureContext)return'Blockerad: sidan körs inte i ett säkert sammanhang.';return''}
+function trySensor(){const C=window.LinearAccelerationSensor||window.Accelerometer;if(!C||sensor)return;
+  try{const grav=C!==window.LinearAccelerationSensor;sensor=new C({frequency:60});
+    sensor.onreading=()=>feed(sensor.x,sensor.y,sensor.z,grav);
+    sensor.onerror=e=>{why='Sensorn nekades ('+(e.error&&e.error.name||'okänt fel')+').';sensor=null;showWhy()};sensor.start()}
+  catch(e){why='Sensorn nekades ('+(e.name||'okänt fel')+').';sensor=null}}
+function showWhy(){
+  const st=kSeen?'Sensorn är igång: '+evRate+' mätningar per sekund.':(why||policyWhy()||'Inga mätvärden kommer in. Enheten saknar kanske sensor (till exempel en dator), eller så blockerar appen den.');
+  $('#kmWhy').textContent=st;$('#kStat').textContent=S.knock&&!kSeen?'Knackläget får inga mätvärden just nu, se mätaren nedan.':''}
+function motionUpdate(){const want=role==='phone'&&(S.knock||setOpen());$('#knockMeter').hidden=!(role==='phone'&&S.knock);
+  if(want===mOn)return;mOn=want;clearTimeout(kT);clearTimeout(kT2);
+  if(!want){removeEventListener('devicemotion',onMotion);if(sensor){try{sensor.stop()}catch(e){}sensor=null}return}
+  kSeen=false;why='';$('#kmWhy').textContent='Startar sensorn …';addEventListener('devicemotion',onMotion);
+  kT=setTimeout(()=>{if(!kSeen)trySensor();kT2=setTimeout(showWhy,1200)},1500)}
+$('#kmReset').addEventListener('click',()=>{hits=0;peak=0;$('#kmCount').textContent='0 knackar'});
+setInterval(()=>{evRate=evN;evN=0;if(setOpen()&&role==='phone'&&(kSeen||why))showWhy()},1000);
+(function loop(){if(role==='phone'&&setOpen()){peak*=.985;
+  $('#kmFill').style.width=Math.min(100,cur/KMAX*100)+'%';$('#kmPeak').style.left=Math.min(99,peak/KMAX*100)+'%';$('#kmThr').style.left=Math.min(99,thrNow()/KMAX*100)+'%';cur*=.8}
+  requestAnimationFrame(loop)})();
+
+/* ---------- inställningar ---------- */
+const bind=(id,k,fmt,num)=>{const el=$(id),o=$('#o'+id.slice(2));const upd=()=>{if(o)o.textContent=fmt(S[k])};
+  if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k];upd();
+  el.addEventListener(el.tagName==='SELECT'||el.type==='checkbox'?'change':'input',()=>{S[k]=el.type==='checkbox'?el.checked:(num?Number(el.value):el.value);saveS();upd();
+    if(k==='view'||k==='trans'){render(0);publish()}if(k==='cd')publish();if(k==='knock')motionUpdate()})};
+bind('#sView','view',v=>v);bind('#sTrans','trans',v=>v);bind('#sCd','cd',v=>v?v+' s':'Av',1);bind('#sWin','win',v=>(v/1000).toFixed(2).replace('.',',')+' s',1);bind('#sKnock','knock',v=>v);bind('#sSens','sens',v=>v+' av 10',1);
+function closeSheets(){$('#setSheet').hidden=true;$('#fileSheet').hidden=true;motionUpdate()}
+const openSet=()=>{$('#setSheet').hidden=false;motionUpdate()};
+$('#bSet').addEventListener('click',openSet);$('#bSet2').addEventListener('click',openSet);
+$('#bFiles').addEventListener('click',()=>{renderList();$('#fileSheet').hidden=false});
+$('#bClose').addEventListener('click',closeSheets);$('#bFClose').addEventListener('click',closeSheets);
+$$('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)closeSheets()}));
+
+/* ---------- start ---------- */
+if(!window.pdfjsLib)toast('PDF-läsaren kunde inte laddas');
+/* ---------- koppling telefon–platta (PeerJS, direkt mellan enheterna) ---------- */
+const PFX='bladvandaren-v1-';let peer=null,netRole=null,netMsg='',retryT=null,connT=null,curConn=null;
+function makeRoom(){
+  const L={cmd:[],peers:[]},conns=new Map(),recs=new Map(),mine={};
+  const fire=()=>{const ps=[...recs.values()];L.peers.forEach(f=>f({peers:ps}))};
+  return{conns,
+    attach(c){c.on('open',()=>{conns.set(c.connectionId,c);try{c.send({t:'p',d:mine})}catch(e){}netUi()});
+      c.on('data',m=>{if(!m||typeof m!=='object')return;
+        if(m.t==='p'&&m.d&&typeof m.d==='object'){recs.set(c.connectionId,{peer:c.connectionId,sameTab:false,presence:m.d,updatedAt:Date.now()});fire()}
+        else if(m.t==='e'&&m.d&&typeof m.d==='object')L.cmd.forEach(f=>f({data:m.d}))});
+      const drop=()=>{if(!conns.has(c.connectionId)&&!recs.has(c.connectionId))return;conns.delete(c.connectionId);recs.delete(c.connectionId);fire();netUi();if(netRole==='phone')retry(2500)};
+      c.on('close',drop);c.on('error',drop)},
+    clear(){for(const c of conns.values())try{c.close()}catch(e){}conns.clear();recs.clear();fire()},
+    presence(o){Object.assign(mine,o);for(const c of conns.values())try{c.send({t:'p',d:mine})}catch(e){}return Promise.resolve()},
+    emit(topic,d){for(const c of conns.values())try{c.send({t:'e',d})}catch(e){}return Promise.resolve()},
+    on(t,f){if(t==='cmd')L.cmd.push(f);return()=>{}},
+    onPeers(f){L.peers.push(f);return()=>{}},
+    onConnection(){return()=>{}}}}
+function netUi(){const n=room?room.conns.size:0;
+  if(netRole==='tablet'){const code=LS.get('code','');$('#codeTxt').textContent=code;$('#codeBig').textContent=code;
+    $('#netTab').textContent=peer&&peer.open?(n?'Telefonen är ansluten.':'Redo. Skriv in koden på telefonen.'):netMsg}
+  if(netRole==='phone'&&!n)$('#phWhere').textContent=netMsg||'Väntar på plattan …'}
+function retry(ms){clearTimeout(retryT);retryT=setTimeout(()=>{if(netRole==='phone')connectPhone();else if(netRole==='tablet')startNet('tablet')},ms)}
+function stopNet(){clearTimeout(retryT);clearTimeout(connT);if(room)room.clear();if(peer){try{peer.destroy()}catch(e){}}peer=null}
+function startNet(r){
+  stopNet();netRole=r;if(!r)return;if(!window.Peer){netMsg='Kopplingsdelen kunde inte laddas. Kontrollera internet och ladda om sidan.';netUi();return}
+  if(r==='tablet'){let code=LS.get('code','');if(!/^\d{6}$/.test(code)){code=String(Math.floor(100000+Math.random()*900000));LS.set('code',code)}
+    netMsg='Startar …';peer=new Peer(PFX+code);
+    peer.on('open',()=>{netMsg='';netUi()});
+    peer.on('connection',c=>room.attach(c));
+    peer.on('error',e=>{netMsg=e.type==='unavailable-id'?'Koden är upptagen just nu, försöker igen … (tryck Ny kod om det dröjer)':'Ingen kontakt med kopplingstjänsten, försöker igen …';netUi();retry(4000)});
+    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){retry(3000)}})}
+  else{peer=new Peer();netMsg='Startar …';netUi();
+    peer.on('open',()=>connectPhone());
+    peer.on('error',e=>{netMsg=e.type==='peer-unavailable'?'Hittar ingen platta med kod '+LS.get('pcode','')+'. Är sidan öppen på plattan?':'Ingen kontakt med kopplingstjänsten, försöker igen …';netUi();
+      if(e.type==='peer-unavailable')retry(4000);else{retry(4000)}});
+    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}
+  netUi()}
+function connectPhone(){clearTimeout(connT);const code=LS.get('pcode','');
+  if(!/^\d{6}$/.test(code)){netMsg='Ange plattans kod under Inställningar.';netUi();if(role==='phone'&&$('#setSheet').hidden)openSet();return}
+  if(!peer||peer.destroyed){startNet('phone');return}if(!peer.open)return;
+  if(room.conns.size)return;netMsg='Ansluter till '+code+' …';netUi();
+  const c=peer.connect(PFX+code,{reliable:true});room.attach(c);
+  connT=setTimeout(()=>{if(!room.conns.size){try{c.close()}catch(e){}retry(1000)}},8000)}
+function ensureNet(){if(netRole!==role)startNet(role);else netUi()}
+room=makeRoom();initRoom();
+$('#bNewCode').addEventListener('click',()=>{LS.set('code',String(Math.floor(100000+Math.random()*900000)));startNet('tablet');toast('Ny kod: '+LS.get('code',''))});
+$('#pCode').value=LS.get('pcode','');
+$('#bConn').addEventListener('click',()=>{const v=$('#pCode').value.replace(/\D/g,'');if(v.length!==6){toast('Koden har sex siffror');return}LS.set('pcode',v);if(room)room.clear();closeSheets();if(peer&&peer.open)connectPhone();else startNet('phone')});
+addEventListener('pagehide',()=>{try{peer&&peer.destroy()}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&role==='phone'&&room&&!room.conns.size)retry(300)});
+loadPlaylist();
+renderList();showRole();
+}
+</script>
+</body>
+</html>
